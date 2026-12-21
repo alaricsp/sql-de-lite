@@ -901,7 +901,7 @@
                   (exec (sql db "select foo(x'')"))))
 
      (test "pass blob, receive blob"
-           (list (string->blob "abc\x00def\x00ghi"))
+           (list (string->blob (cond-expand (chicken-6 "abc\x00;def\x00;ghi") (else "abc\x00def\x00ghi"))))
            (begin (rsf! "foo" 1 (lambda (x)
                                   (string->blob (string-append (blob->string x) "ghi"))))
                   (exec (sql db "select foo(x'6162630064656600')"))))

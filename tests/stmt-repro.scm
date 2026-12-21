@@ -24,6 +24,9 @@
    (use sql-de-lite test))
   (else (import sql-de-lite test)))
 
+(cond-expand
+  (chicken-6 (import (scheme base)))
+  (else))
 
 ; Helpers
 (define (run db query)

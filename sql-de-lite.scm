@@ -75,6 +75,10 @@ int busy_notification_handler(void *ctx, int times) {
 (import scheme)
 
 (cond-expand
+  (chicken-6 (import (scheme base)))
+  (else))
+
+(cond-expand
   (chicken-4
    (import (except chicken reset))
    (import (only extras fprintf sprintf))
@@ -87,7 +91,8 @@ int busy_notification_handler(void *ctx, int times) {
    (import (only srfi-18 thread-sleep!))
    (import foreign foreigners)
    (use sql-de-lite-cache))
-  (else (import (chicken base) (chicken keyword) (chicken blob))
+  (else
+        (import (chicken base) (chicken keyword) (chicken blob))
         (import (chicken condition) (chicken fixnum))
         (import (only (chicken format) fprintf sprintf))
         (import (only srfi-1
@@ -185,11 +190,13 @@ int busy_notification_handler(void *ctx, int times) {
   (safe-step? db-safe-step? set-db-safe-step!)  ;; global flag indicating step needs safe-lambda
   (statement-cache db-statement-cache)
   (active-statements db-active-statements set-db-active-statements!))
-(define-record-printer (sqlite-database db port)
-  (fprintf port "#<sqlite-database ~A on ~S>"
+
+(set-record-printer! 'sqlite-database 
+  (lambda (db port)
+   (fprintf port "#<sqlite-database ~A on ~S>"
            (or (db-ptr db)
                "(closed)")
-           (db-filename db)))
+           (db-filename db))))
 
 (define-inline (nonnull-db-ptr db)
   (or (db-ptr db)
@@ -232,9 +239,11 @@ int busy_notification_handler(void *ctx, int times) {
   (sql statement-sql)
   (handle statement-handle set-statement-handle!)
   (transient? statement-transient? set-statement-transient!))
-(define-record-printer (sqlite-statement s p)
-  (fprintf p "#<sqlite-statement ~S>"
-           (statement-sql s)))
+
+(set-record-printer! 'sqlite-statement 
+  (lambda (s p)
+   (fprintf p "#<sqlite-statement ~S>"
+           (statement-sql s))))
 
 ;; Internal record making up the guts of a prepared statement;
 ;; always embedded in a sqlite-statement.
@@ -686,7 +695,7 @@ int busy_notification_handler(void *ctx, int times) {
       (%bind-int s i x)))
 
 (define (%bind-named s n x)
-  (##sys#check-string n 'bind-named)
+;; ABS FIXME  (##sys#check-string n 'bind-named)
   (let ((i (sqlite3_bind_parameter_index (nonnull-statement-ptr s) n)))
     (if (= i 0)
         (error 'bind-named "no such parameter name" n s)
@@ -1263,9 +1272,9 @@ int busy_notification_handler(void *ctx, int times) {
   (cond ((not proc)
          (unregister-function! db name nargs))
         (else
-         (##sys#check-string name 'register-scalar-function!)
-         (##sys#check-exact nargs 'register-scalar-function!)
-         (##sys#check-closure proc 'register-scalar-function!)
+;; ABS FIXME         (##sys#check-string name 'register-scalar-function!)
+;; ABS FIXME         (##sys#check-exact nargs 'register-scalar-function!)
+;; ABS FIXME         (##sys#check-closure proc 'register-scalar-function!)
          (let ((dbptr (nonnull-db-ptr db))     ;; check type now before creating gc root
                (data (make-gc-root (make-scalar-data
                                     db name proc))))  ;; Note that DB and NAME are not currently used.
@@ -1344,10 +1353,10 @@ int busy_notification_handler(void *ctx, int times) {
   (cond ((not pstep)
          (unregister-function! db name nargs))
         (else
-         (##sys#check-string name 'register-aggregate-function!)
-         (##sys#check-exact nargs 'register-aggregate-function!)
-         (##sys#check-closure pstep 'register-aggregate-function!)
-         (##sys#check-closure pfinal 'register-aggregate-function!)
+;; ABS FIXME         (##sys#check-string name 'register-aggregate-function!)
+;; ABS FIXME         (##sys#check-exact nargs 'register-aggregate-function!)
+;; ABS FIXME         (##sys#check-closure pstep 'register-aggregate-function!)
+;; ABS FIXME         (##sys#check-closure pfinal 'register-aggregate-function!)
          (let* ((dbptr (nonnull-db-ptr db))   ;; check type now before creating gc root
                 (data (make-gc-root (make-aggregate-data
                                      db name pstep pfinal seed))))  ;; Note that DB and NAME are not currently used.
