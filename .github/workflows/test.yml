@@ -12,6 +12,7 @@ jobs:
         os:
           - ubuntu-latest
         chicken-version:
+          - 6.1.0
           - 5.3.0
           - 5.2.0
           # - 5.1.0 # sqlite3.o not compiled with -fPIC (https://bugs.call-cc.org/ticket/1659)
