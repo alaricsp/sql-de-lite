@@ -78,31 +78,18 @@ int busy_notification_handler(void *ctx, int times) {
   (chicken-6 (import (scheme base)))
   (else))
 
-(cond-expand
-  (chicken-4
-   (import (except chicken reset))
-   (import (only extras fprintf sprintf))
-   (require-library lolevel srfi-1 srfi-18)
-   (import (only lolevel
-                 object->pointer object-release object-evict pointer=?))
-   (import (only data-structures alist-ref))
-   (import (only srfi-1
-                 fold first second))
-   (import (only srfi-18 thread-sleep!))
-   (import foreign foreigners)
-   (use sql-de-lite-cache))
-  (else
-        (import (chicken base) (chicken keyword) (chicken blob))
-        (import (chicken condition) (chicken fixnum))
-        (import (only (chicken format) fprintf sprintf))
-        (import (only srfi-1
-                      fold first second))
-        (import srfi-18)
-        (import (only (chicken memory)
-                      object->pointer pointer=?))
-        (import object-evict)
-        (import (chicken foreign) foreigners)
-        (import sql-de-lite-cache)))
+(import (chicken base) (chicken keyword) (chicken blob))
+(import (chicken condition) (chicken fixnum))
+(import (only (chicken format) fprintf sprintf))
+(import (only srfi-1
+              fold first second))
+(import srfi-18)
+(import (only (chicken memory)
+              object->pointer pointer=?))
+(import object-evict)
+(import (chicken foreign) foreigners)
+(import sql-de-lite-cache)
+(import check-errors)
 
 ;;; Foreign interface
 
@@ -695,7 +682,7 @@ int busy_notification_handler(void *ctx, int times) {
       (%bind-int s i x)))
 
 (define (%bind-named s n x)
-;; ABS FIXME  (##sys#check-string n 'bind-named)
+  (check-string 'bind-named n)
   (let ((i (sqlite3_bind_parameter_index (nonnull-statement-ptr s) n)))
     (if (= i 0)
         (error 'bind-named "no such parameter name" n s)
@@ -1272,12 +1259,12 @@ int busy_notification_handler(void *ctx, int times) {
   (cond ((not proc)
          (unregister-function! db name nargs))
         (else
-;; ABS FIXME         (##sys#check-string name 'register-scalar-function!)
-;; ABS FIXME         (##sys#check-exact nargs 'register-scalar-function!)
-;; ABS FIXME         (##sys#check-closure proc 'register-scalar-function!)
-         (let ((dbptr (nonnull-db-ptr db))     ;; check type now before creating gc root
+         (check-string 'register-scalar-function! name)
+         (check-exact 'register-scalar-function! nargs)
+         (check-closure 'register-scalar-function! proc)
+         (let ((dbptr (nonnull-db-ptr db)) ;; check type now before creating gc root
                (data (make-gc-root (make-scalar-data
-                                    db name proc))))  ;; Note that DB and NAME are not currently used.
+                                    db name proc)))) ;; Note that DB and NAME are not currently used.
            (sqlite3_create_function_v2 dbptr name nargs
                                        (foreign-value "SQLITE_UTF8" int)
                                        data
@@ -1353,13 +1340,13 @@ int busy_notification_handler(void *ctx, int times) {
   (cond ((not pstep)
          (unregister-function! db name nargs))
         (else
-;; ABS FIXME         (##sys#check-string name 'register-aggregate-function!)
-;; ABS FIXME         (##sys#check-exact nargs 'register-aggregate-function!)
-;; ABS FIXME         (##sys#check-closure pstep 'register-aggregate-function!)
-;; ABS FIXME         (##sys#check-closure pfinal 'register-aggregate-function!)
-         (let* ((dbptr (nonnull-db-ptr db))   ;; check type now before creating gc root
+         (check-string register-aggregate-function! name)
+         (check-exact register-aggregate-function! nargs)
+         (check-closure register-aggregate-function! pstep)
+         (check-closure register-aggregate-function! pfinal)
+         (let* ((dbptr (nonnull-db-ptr db)) ;; check type now before creating gc root
                 (data (make-gc-root (make-aggregate-data
-                                     db name pstep pfinal seed))))  ;; Note that DB and NAME are not currently used.
+                                     db name pstep pfinal seed)))) ;; Note that DB and NAME are not currently used.
            (let ((rv (sqlite3_create_function_v2 dbptr name nargs
                                                  (foreign-value "SQLITE_UTF8" int)
                                                  data
